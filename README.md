@@ -84,6 +84,28 @@ $env:MEDISHIELD_DATABASE = ".\outputs\phase4.duckdb"
 
 Open [Swagger UI](http://127.0.0.1:8000/docs) and [OpenAPI JSON](http://127.0.0.1:8000/openapi.json). See the [seven endpoints, filter examples and deployment limits](docs/API.md). The local smoke test verified all four Phase 5 examples through the API. The combined suite passed 91 tests. Keep this unauthenticated development server on loopback. Repeated overlapping queries can reveal small groups even with suppression.
 
+## Clinical research dashboard
+
+Start the [local API](#local-aggregate-api) above in one PowerShell terminal. From the project root in a second terminal run:
+
+```powershell
+$env:MEDISHIELD_API_URL = "http://127.0.0.1:8000"
+.\.venv\Scripts\python.exe -m streamlit run dashboard/app.py --server.address 127.0.0.1 --server.port 8501
+```
+
+Open [MediShield](http://127.0.0.1:8501). The API URL defaults to the value above. Configure it on the Streamlit server only, without the `/api/v1` suffix. Use a trusted local API. The dashboard requires neither the database path nor a secret key. Stop each process with Ctrl+C.
+
+- **Overview** requests the featured question and three independent cohorts. The bars compare released groups that may overlap. Use Refresh to request a new snapshot of those results.
+- **Research Lab** starts with the featured filters. Choose a preset or custom filters, select a generic name or product code, review the summary and select Run Query. Each numeric comparison uses the observation's canonical unit. Timing and age use the first matching medication start. Editing criteria clears the last release. Reset clears the editor.
+- **Data Pipeline** displays coarse patient and retained-record ranges along with ingestion and normalization reconciliation checks. Withheld ranges stay withheld.
+- **Privacy Center** presents the service's current policy, linkage design and unresolved risks.
+- **Validation** lets you send three deliberately invalid requests and inspect the API's sanitized rejection.
+- **Documentation** covers methods, quality rules, architecture, PowerShell setup and local API links.
+
+The server-side HTTPX client validates response models and uses fixed routes, timeouts and sanitized errors. Suppressed results never enter charts. Keep both servers local. The services lack production identity controls and protection against differencing related queries. Never infer a withheld value by subtracting aggregates.
+
+The Phase 7 suite passed 106 tests. Streamlit AppTest verified all six pages against the live API and the existing snapshot. Browser visual review remains pending.
+
 ## Research goal
 
 The official protected snapshot yielded **66 distinct qualifying patients**. Run the mandatory research query locally with the existing virtual environment:
@@ -99,7 +121,7 @@ Count distinct adults at their first metformin start who have type 2 diabetes re
 ## Project layout
 
 - `medishield/` contains the CLI, configuration, database management, ingestion, normalization and local vocabularies.
-- `tests/` contains synthetic pytest checks. `dashboard/` reserves the Streamlit interface.
+- `tests/` contains synthetic pytest and AppTest checks. `dashboard/` contains the Streamlit entry point, HTTPX client, shared components, research editor, other pages and styles.
 - `docs/` contains the source profile and clinical normalization rules.
 
 See [project requirements](AGENTS.md) and the [AI usage log](AI_LOG.md).

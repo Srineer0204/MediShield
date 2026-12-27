@@ -1,5 +1,27 @@
 # MediShield AI usage log
 
+## Phase 7 UI refinement · Codex
+
+After the owner's six-page screenshot review, Codex replaced the inline sidebar SVG with a locally styled shield and gold cross, adjusted shared heading spacing and reduced editor gaps. The threshold uses general numeric formatting with up to 17 significant digits for double precision. The submitted numeric value is unchanged. The pipeline formats existing bands with grouped digits and uses a two-column clinical quality grid. Validation pairs request and response panels. Documentation includes an architecture flow, and Overview identifies the synthetic source and shows the featured API release status.
+
+Codex reviewed overflow and card alignment in the source, added flexible grid tracks, narrow-screen stacking and wrapping for setup commands, and verified formatting for large and withheld ranges. No browser was attached for a visual recheck. The clinical engine, data, API, dependencies and privacy rules were untouched.
+
+- `.\.venv\Scripts\python.exe -m pytest tests/test_dashboard.py -q --tb=short` passed 15 tests in 4.78 seconds.
+- `.\.venv\Scripts\python.exe -m pytest -q --tb=short` passed all 106 tests in 42.93 seconds with the existing Starlette TestClient deprecation warning.
+
+## Phase 7 · Codex
+
+The owner approved Phase 6 and requested six Streamlit views. Codex read the project instructions, README, API guide, FastAPI contracts and mandatory research definition. Codex implemented the Streamlit workspace, local theme, server-side HTTPX client, native query controls and released-count comparison, and added synthetic client and AppTest checks. The code imports the existing typed contracts and mandatory preset. All clinical computation remains in the API. No backend files changed, dependencies were added or clinical files regenerated.
+
+Codex used the supplied virtual environment to launch Uvicorn and Streamlit on loopback against outputs/phase4.duckdb. The commands are in [README](README.md). The API health check and Streamlit /_stcore/health returned HTTP 200. AppTest used the live local API on all six pages. Overview rendered the released featured result of **66**, along with 382 for diabetes, 215 for metformin and 1,400 for the lab filter. The editable featured preset also returned 66 through POST. Incompatible units, an unsupported operator and an age filter without medication each produced the live sanitized HTTP 422 response. No clinical records or secrets were displayed.
+
+The first focused suite revealed a mismatch between a preset containing an unused null product code and the submitted JSON. A second comparison identified an automatically added false timing option. Codex aligned preset and submission serialization with explicitly supplied fields, guarded incomplete threshold summaries, and cleared stale releases on filter changes, navigation and errors. An added synthetic test exercised product code selection, canonical unit changes and required numeric input.
+
+- `.\.venv\Scripts\python.exe -m pytest tests/test_dashboard.py -q --tb=short` passed 15 dashboard tests in 4.91 seconds.
+- `.\.venv\Scripts\python.exe -m pytest -q --tb=short` passed 106 tests in 42.89 seconds, including all 91 prior tests. The existing Starlette TestClient HTTPX deprecation warning remained.
+
+The computer-use session offered no attached browser. Server health checks and Streamlit element and interaction tests verified functionality. Visual inspection at desktop and mobile widths, physical keyboard navigation and screen-reader behavior remain for manual review. This phase leaves production authentication, query history controls and date shifting outside the implementation.
+
 ## Phase 6 · Codex
 
 The owner approved Phase 5 and requested the FastAPI boundary. Codex reviewed project guidance, clinical rules, the research contract and the release policy. Codex added the application factory, strict typed payloads, sanitized error handling, static vocabulary options, protected snapshot summaries, API tests and documentation. The only research engine refactor extracted the existing connection and schema checks for shared read-only use. The API reuses run_query for both research routes. No dependencies, pipeline rebuilds or external clinical services were needed.
