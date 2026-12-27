@@ -1,0 +1,40 @@
+# Restricted clinical database
+
+MediShield stages, normalizes and pseudonymizes in a single in-memory DuckDB session with disk spilling disabled. This produces a **pseudonymized, still sensitive** database for an operator-controlled aggregate research service. Never give researchers the database file, arbitrary SQL access or operator console output.
+
+## Linkage and key custody
+
+Each normalized patient key is encoded as UTF-8. The message starts with the fixed domain and version `medishield:v1:patient` followed by a NUL byte. Python computes HMAC-SHA256 using a 32-byte key and stores the complete lowercase hexadecimal digest. One transient mapping joins every event to its patient. The key stays outside SQL. Add a distinct domain if a future identifier category genuinely needs linkage. [Python HMAC](https://docs.python.org/3/library/hmac.html)
+
+Use the same protected working directory for repeat runs. An operator can provision a new local key with `--init-key` for a new output path. Exclusive file creation prevents overwriting a concurrent or existing key. The default file is `.secrets/patient-hmac.key`. The application requests restrictive creation modes on POSIX. On Windows, configure a private directory with NTFS permissions for the operator account before provisioning. Git exclusions do not provide access control. [Python secure random generation](https://docs.python.org/3/library/secrets.html)
+
+Alternatively, supply a securely generated 32-byte key encoded as 64 hex characters through the process environment variable `MEDISHIELD_HMAC_KEY`, provisioned by a secret manager. An explicitly configured invalid environment value fails closed even if a valid local file exists. Normal runs never create missing keys. An existing destination also prevents first-run generation. Keep backups of the key separately from source files, databases and logs. Avoid command-line key values, shell history and shared environment dumps.
+
+Key loss prevents reproducing old tokens from the source data. A different key produces a different linkage namespace. Rotate deliberately by rebuilding all four tables into a fresh destination, verifying the snapshot, switching consumers together and retiring old copies under a retention policy. Retained older snapshots remain linkable within their own namespace. Key compromise requires review of access and past disclosures.
+
+## Persisted clinical columns
+
+All four tables retain `patient_token` for internal linkage. Clinical columns are selected explicitly:
+
+| Table | Additional columns | Purpose |
+| --- | --- | --- |
+| patients | birthdate | Internal exact completed age on the first treatment date, including birthday boundaries. |
+| conditions | code, start | Diagnosis classification and calendar date of onset. |
+| medications | code, generic_name, start | Product classification, reviewed generic ingredient and treatment chronology. Unresolved names remain null. |
+| observations | code, date, numeric_value, units | Lab identity, chronology, validated magnitude and canonical units. Text observations retain their event and a null numeric value. |
+
+Dates and numeric values are copied without shifting or rounding. Clinical codes must match the supported numeric code shapes or recognized source observation labels DALY, QALY and QOLS. An unsupported format blocks the entire publication for operator review. This check assumes approved coding systems and trustworthy source coding. It does not authenticate terminology entries.
+
+No clinical projection contains a raw ID, source ordinal, encounter or provider key, demographic attribute other than internal birth date, address, name, product description or textual observation result. Date of birth, exact event dates, rare diseases and treatment sequences can support reidentification, particularly when linked with outside data. Stable tokens also enable longitudinal linkage. Never return birth dates or individual tokens to researchers.
+
+## Publication checks
+
+Use a dedicated, trusted destination. A transaction writes the four clinical tables together with ingestion_stats, normalization_stats and rejection_audit. Validation checks patient-token uniqueness, overlap with source patient IDs, join cardinality and exact clinical column names. The complete projected multisets are compared against the transaction's output, preserving repeated events, dates and measurements. Unexpected destination tables, views, incompatible columns, user functions or sequences block publication. Errors roll back the update. Reruns replace all seven tables. Earlier ingestion-only and normalization-only modes require separate report destinations from a protected dataset.
+
+Only operators may inspect counts, processing statistics or detailed audit entries. Source filename plus logical row number can locate an individual source record. The restricted audit is unsuitable for any public chart, diagnostic, download or research endpoint. Database possession grants file-level access. This release does not implement authentication, encryption at rest, secure deletion, OS swap protection or managed backups. Configure host access controls and storage protection separately.
+
+## Aggregate release
+
+Phase 5 must count distinct patients and pass that integer to `release_patient_count`. For 0 through 9 it returns exactly `{"suppressed": true, "count": null}`. All counts at least 10 use the same two fields with the released integer and a false flag. Invalid inputs raise a fixed error. Use only this released result for every public representation, including chart labels, tooltips, metadata, caches, errors and exports. Never include underlying event totals or subgroup counts alongside it. The pipeline console is an operator interface.
+
+The threshold alone cannot prevent inference. Two allowed overlapping totals can differ by one patient. Repeated filters can isolate rare subgroups, and totals or adjacent chart cells can reveal a suppressed cell by subtraction. Proposed production controls include a restricted query vocabulary, complementary suppression, correlated-query history checks, rate limits, authorization, monitored release review and a budgeted differential privacy mechanism. These controls and the public query layer are future work.

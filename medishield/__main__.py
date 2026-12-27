@@ -13,11 +13,14 @@ def main() -> int:
     parser = argparse.ArgumentParser(description="Stage and normalize clinical CSV files.")
     parser.add_argument("--input-dir", type=Path, required=True)
     parser.add_argument("--database", type=Path, default=PipelineConfig.database)
+    parser.add_argument("--init-key", action="store_true",
+                        help="Provision a local secret for a new database on first run.")
     args = parser.parse_args()
     started = perf_counter()
     try:
         results = ingest(
-            PipelineConfig(args.input_dir, args.database), normalize_clinical=True
+            PipelineConfig(args.input_dir, args.database), protect_clinical=True,
+            initialize_key=args.init_key,
         )
     except IngestionError as error:
         print(f"Ingestion failed. {error}", file=sys.stderr)

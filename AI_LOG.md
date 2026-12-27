@@ -1,5 +1,17 @@
 # MediShield AI usage log
 
+## 2026-12-27 · Phase 4 · Codex
+
+The owner approved Phase 3 and requested a restricted pseudonymized database and an aggregate-count release policy. Codex reviewed the five project documents and existing implementation, checked the Python standard library documentation, and implemented local key provisioning, domain-separated HMAC-SHA256, explicit clinical projections, transactional validation, suppression and synthetic tests. No dependency or external service was added. The secret and clinical data stayed local.
+
+An aggregate format check confirmed that all official condition, medication and observation codes fit the supported shapes. Codex added a publication guard against unexpected destination objects and incompatible existing columns, so an existing operator database cannot silently carry extra tables into a protected snapshot. Additional tests checked a computed token colliding with a rejected source identifier and a free-text value in a code field.
+
+- `.\.venv\Scripts\python.exe -m medishield --input-dir data/coherent-clinical-data-csv --database outputs/phase4.duckdb --init-key` completed in **17.325 seconds**. The repeat command without the initialization flag completed in **14.974 seconds**. Both produced the Phase 3 retained counts.
+- A separate read-only inspection verified all seven table names, clinical column lists, patient-token uniqueness and format, event linkage, and per-table counts against normalization statistics. No identifiers, clinical rows or key values were printed. The transaction compared the projected clinical values including dates and measurements with the published multisets.
+- `.\.venv\Scripts\python.exe -m pytest -q --tb=short` passed **30 tests in 12.46 seconds**, including the 16 prior cases. Boundary inputs 0, 1 and 9 returned the same suppressed payload. Inputs 10 and 11 were released. Same-key reruns, different-key linkage, invalid configuration and failed publication were exercised with synthetic data. `git check-ignore -v` verified exclusions for the key path and generated database.
+
+The database and row-reference audit require operator access controls. Exact dates and repeated releases retain disclosure risk. The local policy is ready for integration into Phase 5. No public query service, final research cohort, dashboard or date shifting was implemented.
+
 ## 2026-12-27 · Phase 3 · Codex
 
 The owner approved ingestion and requested normalization in the existing session. Codex read the four project documents and existing ingestion code, inspected aggregate product frequencies, code/description pairs and observation unit distributions, and reviewed DailyMed and LOINC references linked in [the rule document](docs/NORMALIZATION.md). Codex drafted the local ingredient and unit dictionaries, SQL validation, projections, reconciled statistics, combined command, tests and documentation. No dependencies were added.

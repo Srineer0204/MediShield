@@ -6,6 +6,8 @@ from pathlib import Path
 
 import duckdb
 
+from .privacy import FIELDS, check_destination, validate_snapshot
+
 
 @contextmanager
 def processing_database() -> Iterator[duckdb.DuckDBPyConnection]:
@@ -37,7 +39,8 @@ def processing_database() -> Iterator[duckdb.DuckDBPyConnection]:
 
 
 def publish(
-    connection: duckdb.DuckDBPyConnection, path: Path, *, normalized: bool = False
+    connection: duckdb.DuckDBPyConnection, path: Path, *, normalized: bool = False,
+    protected: bool = False,
 ) -> None:
     """Atomically replace the completed run's operational tables."""
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -45,15 +48,30 @@ def publish(
     connection.execute("BEGIN TRANSACTION")
     try:
         tables = ["ingestion_stats", "rejection_audit"]
+        if not protected and connection.execute("""
+            SELECT EXISTS (FROM information_schema.tables
+                           WHERE table_catalog='report' AND table_name='patients')
+        """).fetchone()[0]:
+            raise ValueError("Use a separate report database.")
         if normalized:
             tables.append("normalization_stats")
         else:
             connection.execute("DROP TABLE IF EXISTS report.main.normalization_stats")
+        if protected:
+            check_destination(connection, tables)
         for table in tables:
             connection.execute(
                 f"CREATE OR REPLACE TABLE report.main.{table} AS "
                 f"SELECT * FROM temp.main.{table}"
             )
+        if protected:
+            for table, fields in FIELDS.items():
+                columns = ", ".join(("patient_token", *fields))
+                connection.execute(f"""
+                    CREATE OR REPLACE TABLE report.main.{table} AS
+                    SELECT {columns} FROM approved_{table}
+                """)
+            validate_snapshot(connection, tables + list(FIELDS))
         connection.execute("COMMIT")
     except Exception:
         connection.execute("ROLLBACK")

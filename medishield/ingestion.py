@@ -11,6 +11,8 @@ import duckdb
 from .config import PipelineConfig
 from .database import processing_database, publish
 from .normalization import normalize
+from .keys import load_key
+from .privacy import protect
 
 
 # Minimum clinical columns. Other columns remain available for exact comparison.
@@ -165,7 +167,10 @@ def stage_file(
     return FileStats(path.name, source_count, staged, rejected, duration, status)
 
 
-def ingest(config: PipelineConfig, *, normalize_clinical: bool = False) -> list[FileStats]:
+def ingest(
+    config: PipelineConfig, *, normalize_clinical: bool = False,
+    protect_clinical: bool = False, initialize_key: bool = False,
+) -> list[FileStats]:
     """Publish a complete ingestion report or leave the previous report intact."""
     if config.database.suffix.lower() not in {".duckdb", ".db"}:
         raise IngestionError("Choose a .duckdb or .db output file.")
@@ -178,7 +183,7 @@ def ingest(config: PipelineConfig, *, normalize_clinical: bool = False) -> list[
             for table, columns in headers.items():
                 message = f"{table}.csv could not be staged safely."
                 results.append(stage_file(connection, config.input_dir, table, columns))
-            if normalize_clinical:
+            if normalize_clinical or protect_clinical:
                 message = "Clinical normalization or reconciliation failed."
                 normalize(connection)
                 counts = {
@@ -196,8 +201,14 @@ def ingest(config: PipelineConfig, *, normalize_clinical: bool = False) -> list[
                     )
                     for row in results
                 ]
+            if protect_clinical:
+                message = "Key unavailable or invalid. Configure the key before publication."
+                key = load_key(initialize=initialize_key and not config.database.exists())
+                message = "Clinical privacy validation failed."
+                protect(connection, key)
             message = "Unable to save the ingestion report."
-            publish(connection, config.database, normalized=normalize_clinical)
+            publish(connection, config.database, normalized=normalize_clinical or protect_clinical,
+                    protected=protect_clinical)
             return results
     except IngestionError:
         raise

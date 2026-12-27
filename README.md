@@ -3,7 +3,7 @@
 **Privacy-First Clinical Intelligence**  
 Built for Dumroo Hackathon 2026 · Problem 3 · Mini Clinical Data Platform
 
-MediShield aims to let researchers query aggregate clinical data while protecting patient identities. Phase 3 validates, stages and normalizes four CSVs in memory. The local output holds operational statistics and a rejection audit. See the [source profile](docs/DATA_ANALYSIS.md) and [normalization rules and findings](docs/NORMALIZATION.md).
+MediShield prepares pseudonymized clinical data for internal aggregate research. The CLI runs ingestion, normalization and privacy protection in one DuckDB session. See the [source profile](docs/DATA_ANALYSIS.md), [normalization rules](docs/NORMALIZATION.md) and [privacy architecture](docs/PRIVACY.md).
 
 ## Local setup
 
@@ -16,13 +16,15 @@ From the project root on Windows 11, use Python 3.14 and the existing virtual en
 
 Place the four original files together in a local directory. Keep data, databases and secrets out of Git.
 
-## Run ingestion and normalization
+## Run the protected pipeline
 
 ```powershell
-.\.venv\Scripts\python.exe -m medishield --input-dir .\data\coherent-clinical-data-csv
+.\.venv\Scripts\python.exe -m medishield --input-dir .\data\coherent-clinical-data-csv --database .\outputs\phase4.duckdb --init-key
 ```
 
-Use `--input-dir` to select another folder. Add `--database .\outputs\run.duckdb` to change the default `outputs/medishield.duckdb`. Use a dedicated local `.duckdb` or `.db` file. Paths are relative to the working directory unless specified otherwise. Keep inputs stable during both reads.
+For first use, run from a private working directory with a new database path. On Windows, restrict its NTFS permissions to the operator before creating the key. The command above creates a random key in the ignored `.secrets/patient-hmac.key` file. For subsequent runs, omit `--init-key` and use the same working directory. Back up the key separately in protected storage. For managed deployments, inject `MEDISHIELD_HMAC_KEY` through a secret manager. Never paste a key into a command or issue report. See [key loss, rotation and environment precedence](docs/PRIVACY.md).
+
+Use `--input-dir` for another folder and `--database` for a dedicated local database (default `outputs/medishield.duckdb`). Keep input files stable throughout the run.
 
 The command validates all headers before staging. Supply UTF-8, comma-delimited files with a header, consistent line endings and double quotes for fields containing commas or newlines. A UTF-8 BOM is accepted. Header order and case can vary.
 
@@ -40,7 +42,7 @@ Additional columns stay in memory. Header names must be unique ignoring case, be
 1. Python's strict CSV reader independently checks logical record counts and field widths. DuckDB bulk-loads the data as strings using a single ordered CSV scanner per file. All four staging tables share one in-memory connection with disk spilling disabled.
 2. Logical record numbers start at 1 after the header. A quoted multiline field belongs to one record. For too few or too many fields, both parsers must agree on the rejected positions. Each bad record gets one `CSV_FIELD_COUNT` audit entry. Accepted records keep their original numbers, including gaps.
 3. Each file must satisfy `source_count = staged_count + rejected_count`. The command reports `staged` or `staged_with_rejections` and returns 0 on successful publication. Unsafe parsing, such as an unclosed quote or skipped blank record, a schema error, failed reconciliation or a storage failure returns 1 with a sanitized error. Failed runs publish no new statistics or audit rows. The previous completed snapshot remains available.
-4. DuckDB removes exact copies, validates patients before events, checks dates and references, maps products and standardizes results in memory. A transaction replaces `ingestion_stats`, `normalization_stats` and `rejection_audit` together. Clinical tables, original keys and raw parser diagnostics disappear when the session closes. Only static reasons and logical source references enter the audit.
+4. DuckDB normalizes the staged records, then links each approved clinical projection through a temporary HMAC mapping. A single transaction publishes the four minimized clinical tables and three restricted operational tables after validation.
 
 This design requires enough memory for the combined staging tables and parser workspace. The independent structural scan adds a second read of each input. Parser disagreements fail the run, including some inputs with inconsistent line endings. Keep the report database local. Its operational counts are for ingestion verification. Researcher access and the minimum cohort size rule belong to the future query layer.
 
@@ -65,7 +67,11 @@ The following table records Phase 2 ingestion alone (8.277 seconds).
 
 The combined run took **12.393 seconds**. Of 1,891,032 staged records, 1,875,073 were retained in memory and 15,959 were audited. The run removed 1,249 exact extra observation copies, rejected 70 reversed medication intervals and quarantined 14,640 observations missing an explicit body-surface-area adjustment. These are operational row counts. See [per-file reconciliation, medication coverage and unit decisions](docs/NORMALIZATION.md).
 
-Run the command above for both stages. Use `ingest(config, normalize_clinical=True)` from Python. The Phase 2 call `ingest(config)` still publishes ingestion alone and clears an older normalization summary in the same transaction. Each successful run replaces the prior snapshot. Keep a dedicated output path for each snapshot you need to retain.
+The library retains its earlier modes. Use `ingest(config)` for staging reports, `ingest(config, normalize_clinical=True)` for normalization reports and `ingest(config, protect_clinical=True)` for a protected database. Use separate paths for restricted datasets and reports.
+
+### Phase 4 verification
+
+The protected official run took **14.974 seconds** with the existing key. Read-only verification confirmed 3,539 patients, 35,874 conditions, 371,140 medications and 1,464,520 observations. All 30 automated cases passed, including suppression boundaries, reruns, key changes, safe failures and rollback. Only operators may access this database or verification output.
 
 ## Research goal
 
