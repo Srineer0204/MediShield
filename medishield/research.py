@@ -4,6 +4,8 @@ import argparse
 import json
 import math
 import re
+from collections.abc import Iterator
+from contextlib import contextmanager
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Literal
@@ -143,21 +145,28 @@ def _check_schema(db: duckdb.DuckDBPyConnection) -> None:
             raise error
 
 
-def run_query(database: Path, query: ResearchQuery = MANDATORY) -> dict[str, int | bool | None]:
-    """Return only the released count. The database path is operator configuration."""
-    if type(query) is not ResearchQuery:
-        raise ResearchError("Invalid research filters.")
-    query.__post_init__()
-    sql, params = _statement(query)
+@contextmanager
+def protected_connection(database: Path) -> Iterator[duckdb.DuckDBPyConnection]:
+    """Operator-only access to a schema-checked local snapshot."""
     try:
         with duckdb.connect(str(database.resolve()), read_only=True, config={
             "enable_external_access": False, "temp_directory": "",
         }) as db:
             db.execute("SET enable_progress_bar=false")
             _check_schema(db)
-            return release_patient_count(db.execute(sql, params).fetchone()[0])
+            yield db
     except (duckdb.Error, OSError):
         raise ResearchError("Protected database unavailable or incompatible.") from None
+
+
+def run_query(database: Path, query: ResearchQuery = MANDATORY) -> dict[str, int | bool | None]:
+    """Return only the released count. The database path is operator configuration."""
+    if type(query) is not ResearchQuery:
+        raise ResearchError("Invalid research filters.")
+    query.__post_init__()
+    sql, params = _statement(query)
+    with protected_connection(database) as db:
+        return release_patient_count(db.execute(sql, params).fetchone()[0])
 
 
 def main() -> int:

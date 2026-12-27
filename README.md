@@ -73,6 +73,17 @@ The library retains its earlier modes. Use `ingest(config)` for staging reports,
 
 The protected official run took **14.974 seconds** with the existing key. Read-only verification confirmed 3,539 patients, 35,874 conditions, 371,140 medications and 1,464,520 observations. All 30 automated cases passed, including suppression boundaries, reruns, key changes, safe failures and rollback. Only operators may access this database or verification output.
 
+## Local aggregate API
+
+Start the FastAPI server from the project root with the existing protected snapshot:
+
+```powershell
+$env:MEDISHIELD_DATABASE = ".\outputs\phase4.duckdb"
+.\.venv\Scripts\python.exe -m uvicorn medishield.api:create_app --factory --host 127.0.0.1 --port 8000 --no-access-log --no-proxy-headers
+```
+
+Open [Swagger UI](http://127.0.0.1:8000/docs) and [OpenAPI JSON](http://127.0.0.1:8000/openapi.json). See the [seven endpoints, filter examples and deployment limits](docs/API.md). The local smoke test verified all four Phase 5 examples through the API. The combined suite passed 91 tests. Keep this unauthenticated development server on loopback. Repeated overlapping queries can reveal small groups even with suppression.
+
 ## Research goal
 
 The official protected snapshot yielded **66 distinct qualifying patients**. Run the mandatory research query locally with the existing virtual environment:

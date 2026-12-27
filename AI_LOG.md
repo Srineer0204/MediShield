@@ -1,5 +1,17 @@
 # MediShield AI usage log
 
+## Phase 6 · Codex
+
+The owner approved Phase 5 and requested the FastAPI boundary. Codex reviewed project guidance, clinical rules, the research contract and the release policy. Codex added the application factory, strict typed payloads, sanitized error handling, static vocabulary options, protected snapshot summaries, API tests and documentation. The only research engine refactor extracted the existing connection and schema checks for shared read-only use. The API reuses run_query for both research routes. No dependencies, pipeline rebuilds or external clinical services were needed.
+
+Codex chose broad volume ranges and accounting checks to avoid publishing complementary totals. Synthetic checks rejected a numeric diagnosis, an injected comparison operator and a client-selected database path with the same fixed HTTP 422 body. Missing snapshots returned 503 and a simulated internal failure returned a generic 500 without logging the exception. No clinical correctness correction was needed after the first API run.
+
+- `.\.venv\Scripts\python.exe -m pytest tests/test_api.py -q --tb=short -x` passed 25 tests in 10.58 seconds.
+- `.\.venv\Scripts\python.exe -m pytest -q --tb=short` passed all 91 tests in 39.92 seconds. Starlette warned about future changes to the HTTPX TestClient backend. Codex retained the installed dependencies.
+- A local Python smoke harness started a Uvicorn Server on 127.0.0.1:8000 with access logging disabled, used HTTPX with environment proxies disabled, and shut down the server. All seven routes, /docs and /openapi.json returned HTTP 200. The restricted outputs/phase4.duckdb snapshot released 66 for the featured question, 382 for diagnosis, 215 for metformin and 1,400 for the lab comparison. The equivalent PowerShell launch command is in README.md.
+
+The operator configures the file. The local service still lacks authentication, authorization, rate limiting and correlated-query defenses. No dashboard or date shifting was implemented.
+
 ## Phase 5 · Codex
 
 The owner approved Phase 4 and requested aggregate research queries. Codex reviewed the project instructions, prior documentation and existing clinical and privacy contracts. Codex implemented the typed filter model, parameterized aggregate query, protected-schema checks, read-only research CLI, synthetic reference tests and research documentation. The existing publication and key-management workflows were preserved.
