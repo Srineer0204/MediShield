@@ -2,7 +2,7 @@
 
 import csv
 import re
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 from time import perf_counter
 
@@ -10,6 +10,7 @@ import duckdb
 
 from .config import PipelineConfig
 from .database import processing_database, publish
+from .normalization import normalize
 
 
 # Minimum clinical columns. Other columns remain available for exact comparison.
@@ -33,6 +34,8 @@ class FileStats:
     rejected_count: int
     duration_seconds: float
     status: str
+    retained_count: int | None = None
+    normalization_rejections: int | None = None
 
 
 def validate_headers(directory: Path) -> dict[str, list[str]]:
@@ -162,7 +165,7 @@ def stage_file(
     return FileStats(path.name, source_count, staged, rejected, duration, status)
 
 
-def ingest(config: PipelineConfig) -> list[FileStats]:
+def ingest(config: PipelineConfig, *, normalize_clinical: bool = False) -> list[FileStats]:
     """Publish a complete ingestion report or leave the previous report intact."""
     if config.database.suffix.lower() not in {".duckdb", ".db"}:
         raise IngestionError("Choose a .duckdb or .db output file.")
@@ -175,8 +178,26 @@ def ingest(config: PipelineConfig) -> list[FileStats]:
             for table, columns in headers.items():
                 message = f"{table}.csv could not be staged safely."
                 results.append(stage_file(connection, config.input_dir, table, columns))
+            if normalize_clinical:
+                message = "Clinical normalization or reconciliation failed."
+                normalize(connection)
+                counts = {
+                    name: (retained, rejected)
+                    for name, retained, rejected in connection.execute("""
+                        SELECT source_file, retained_count, rejected_count
+                        FROM normalization_stats
+                    """).fetchall()
+                }
+                results = [
+                    replace(
+                        row,
+                        retained_count=counts[row.source_file][0],
+                        normalization_rejections=counts[row.source_file][1],
+                    )
+                    for row in results
+                ]
             message = "Unable to save the ingestion report."
-            publish(connection, config.database)
+            publish(connection, config.database, normalized=normalize_clinical)
             return results
     except IngestionError:
         raise

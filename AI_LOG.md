@@ -1,5 +1,18 @@
 # MediShield AI usage log
 
+## 2026-12-27 · Phase 3 · Codex
+
+The owner approved ingestion and requested normalization in the existing session. Codex read the four project documents and existing ingestion code, inspected aggregate product frequencies, code/description pairs and observation unit distributions, and reviewed DailyMed and LOINC references linked in [the rule document](docs/NORMALIZATION.md). Codex drafted the local ingredient and unit dictionaries, SQL validation, projections, reconciled statistics, combined command, tests and documentation. No dependencies were added.
+
+The CLI now explicitly requests normalization. The Phase 2 library default still stages alone. A first combined run took 13.679 seconds. Follow-up aggregate checks in memory found one extra HbA1c copy and no metformin loss. Comparing product ingredient tokens against source descriptions left 16 brand-only codes unresolved. The code preserves these for review. Plain mL/min lacked the required indexed unit for the GFR code, so these records were quarantined. No body-surface conversion was inferred.
+
+Codex revised the CLI to show both stages, expanded the change counters and checked empty inputs. A DuckDB probe showed countif on an empty relation returned NULL. Switching to filtered counts and adding a header-only fixture verified explicit zeroes. Codex also tightened the full metformin spelling match, handled numeric missing markers separately and restricted categorical units.
+
+- The original 11 pytest cases passed. The combined suite first passed 15 cases, then `.\.venv\Scripts\python.exe -m pytest -q --tb=short` passed **16 tests in 5.02 seconds** including the empty-input case. Synthetic examples included conflicting keys, invalid calendar dates, reversed stops, nonfinite numbers and incompatible units.
+- `.\.venv\Scripts\python.exe -m medishield --input-dir data/coherent-clinical-data-csv --database outputs/phase3.duckdb` completed in **12.393 seconds**. All 1,891,032 rows staged. Normalization retained 1,875,073 and audited 15,959. The detailed results and primary reasons are in the rule document. A read-only query confirmed the three operational tables and rejection counts. Git excluded the report.
+
+Limitations include local terminology coverage, unresolved brands, conservative unit quarantine and memory-only clinical outputs. No cohort, API, dashboard or pseudonymization was implemented. Only aggregate clinical frequency checks were used for verification.
+
 ## 2026-12-27 · Phase 1 · Codex
 
 The project owner supplied the requirements, synthetic CSVs and existing environment. Codex inspected the workspace, read the headers, checked package metadata and Git exclusions, and drafted the project instructions, package layout, dependency pins, README and aggregate analysis.

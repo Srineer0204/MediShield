@@ -36,13 +36,20 @@ def processing_database() -> Iterator[duckdb.DuckDBPyConnection]:
         yield connection
 
 
-def publish(connection: duckdb.DuckDBPyConnection, path: Path) -> None:
-    """Atomically replace the previous run's two report tables."""
+def publish(
+    connection: duckdb.DuckDBPyConnection, path: Path, *, normalized: bool = False
+) -> None:
+    """Atomically replace the completed run's operational tables."""
     path.parent.mkdir(parents=True, exist_ok=True)
     connection.execute("ATTACH ? AS report", [str(path.resolve())])
     connection.execute("BEGIN TRANSACTION")
     try:
-        for table in ("ingestion_stats", "rejection_audit"):
+        tables = ["ingestion_stats", "rejection_audit"]
+        if normalized:
+            tables.append("normalization_stats")
+        else:
+            connection.execute("DROP TABLE IF EXISTS report.main.normalization_stats")
+        for table in tables:
             connection.execute(
                 f"CREATE OR REPLACE TABLE report.main.{table} AS "
                 f"SELECT * FROM temp.main.{table}"

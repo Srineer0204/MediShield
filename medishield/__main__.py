@@ -10,23 +10,26 @@ from .ingestion import IngestionError, ingest
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description="Stage clinical CSV files in memory.")
+    parser = argparse.ArgumentParser(description="Stage and normalize clinical CSV files.")
     parser.add_argument("--input-dir", type=Path, required=True)
     parser.add_argument("--database", type=Path, default=PipelineConfig.database)
     args = parser.parse_args()
     started = perf_counter()
     try:
-        results = ingest(PipelineConfig(args.input_dir, args.database))
+        results = ingest(
+            PipelineConfig(args.input_dir, args.database), normalize_clinical=True
+        )
     except IngestionError as error:
         print(f"Ingestion failed. {error}", file=sys.stderr)
         return 1
     for result in results:
         print(
             f"{result.source_file}  source={result.source_count}  "
-            f"staged={result.staged_count}  rejected={result.rejected_count}  "
-            f"seconds={result.duration_seconds:.3f}  status={result.status}"
+            f"staged={result.staged_count}  csv_rejected={result.rejected_count}  "
+            f"retained={result.retained_count}  "
+            f"normalization_rejected={result.normalization_rejections}"
         )
-    print(f"Ingestion complete in {perf_counter() - started:.3f} seconds.")
+    print(f"Pipeline complete in {perf_counter() - started:.3f} seconds.")
     return 0
 
 
