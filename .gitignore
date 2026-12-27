@@ -1,0 +1,29 @@
+# Python
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# Clinical datasets
+data/
+*.csv
+*.zip
+
+# Generated databases
+*.duckdb
+*.duckdb.wal
+*.db
+
+# Secrets
+.env
+.env.*
+!.env.example
+
+# Generated outputs
+outputs/
+logs/
+
+# IDE and OS
+.vscode/
+.DS_Store
+Thumbs.db
