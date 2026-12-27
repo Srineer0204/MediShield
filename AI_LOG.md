@@ -9,3 +9,17 @@ Codex used temporary Python code with an in-memory DuckDB database. A follow-up 
 Codex checked the documented schemas against the four headers, verified all seven direct dependency pins and ran pip check successfully. The temporary profiling script was removed after analysis.
 
 The report describes the supplied snapshot. Medication mapping, unit conversions and duplicate handling are proposals. No source data was edited, no patient cohort was computed and no application tests were run.
+
+## 2026-12-27 · Phase 2 · Codex
+
+The owner approved Phase 1 and supplied the ingestion requirements and future normalization decisions. Codex read the project instructions, README, log and dataset profile before editing. Codex implemented configuration, DuckDB session and report management, validation, ingestion, the CLI, synthetic pytest fixtures and documentation. The supplied environment and dependencies were reused.
+
+Synthetic parser experiments showed that collecting DuckDB rejects alone could miss an unterminated quote or a blank record and produce multiple errors for one surplus-field record. Codex added independent strict CSV structure checks, compared logical positions, deduplicated parser errors per record and restored original positions for accepted records. Raw diagnostic tables stay in memory. The check adds another pass over the source and requires stable files. All staging must fit in memory.
+
+The first official command failed at database initialization because DuckDB rejected a global progress-bar setting. Codex moved that setting to the connection and corrected the failure message. The first pytest run had eight passes and one failure. A synthetic rerun fixture mixed CRLF and LF. Codex reproduced the strict parser failure, used consistent line endings in the fixture and reran the tests. Nine passed. After separating parsing from staging, Codex added blank-record and publication rollback tests.
+
+- `.\.venv\Scripts\python.exe -m pytest -q --tb=short` finished with **11 passed in 2.79 seconds**.
+- `.\.venv\Scripts\python.exe -m medishield --input-dir data/coherent-clinical-data-csv` completed twice in 8.675 and 8.277 seconds. Both runs staged 3,539 patients, 35,874 conditions, 371,210 medications and 1,480,409 observations with zero CSV rejects. The [README](README.md) records the second run's per-file durations.
+- A read-only DuckDB check through the virtual environment confirmed four report rows matching Phase 1, 1,891,032 staged records, zero audit entries and only the two report tables. `git check-ignore -v` confirmed the input files, interpreter and report are excluded. `git status --short --ignored` confirmed generated outputs were ignored. `python -m pip check` in the virtual environment found no broken requirements.
+
+The output is the latest completed operational report. Clinical validation, pseudonymization and research results remain pending. The owner directed Phase 3 to reject reversed medication intervals, superseding the Phase 1 handling proposal.
