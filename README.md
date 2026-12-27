@@ -75,6 +75,14 @@ The protected official run took **14.974 seconds** with the existing key. Read-o
 
 ## Research goal
 
+The official protected snapshot yielded **66 distinct qualifying patients**. Run the mandatory research query locally with the existing virtual environment:
+
+```powershell
+.\.venv\Scripts\python.exe -m medishield.research --database .\outputs\phase4.duckdb
+```
+
+The command returns only the privacy-released JSON result. Applications can import `ResearchQuery` and `run_query` from `medishield.research`. The independent reference calculation matched the SQL result. The full suite passed 66 tests. See [query semantics, examples and limitations](docs/RESEARCH.md).
+
 Count distinct adults at their first metformin start who have type 2 diabetes recorded at any time and a subsequent HbA1c above 5.7% on a later calendar day. The release threshold is 10 patients.
 
 ## Project layout

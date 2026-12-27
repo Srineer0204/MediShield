@@ -1,5 +1,16 @@
 # MediShield AI usage log
 
+## Phase 5 · Codex
+
+The owner approved Phase 4 and requested aggregate research queries. Codex reviewed the project instructions, prior documentation and existing clinical and privacy contracts. Codex implemented the typed filter model, parameterized aggregate query, protected-schema checks, read-only research CLI, synthetic reference tests and research documentation. The existing publication and key-management workflows were preserved.
+
+The released mandatory count was **66 patients**. A separately implemented Python calculation on the official protected snapshot agreed. It used minimum start dates, birthday date replacement and set membership. Synthetic tests isolated individual eligibility changes using ten eligible background patients. No exact suppressed totals or patient data were printed. Diagnosis-only, medication-only and laboratory-only calls released 382, 215 and 1,400 patients respectively.
+
+- `.\.venv\Scripts\python.exe -m medishield.research --database outputs/phase4.duckdb` returned the released JSON object. A timed final engine call took 0.1951 seconds including setup and validation.
+- Codex added database function/sequence checks and explicitly disabled progress output during review. The initial suite passed 64 tests. Two more cases checked an actual leap-day treatment and a qualifying lab between prescriptions. The final `.\.venv\Scripts\python.exe -m pytest -q --tb=short` passed **66 tests in 28.94 seconds**, including the original 30.
+
+The verified Phase 4 snapshot already existed, so the pipeline did not need rebuilding. No external services, public API or dashboard were introduced. Threshold suppression alone cannot prevent differencing across overlapping releases.
+
 ## 2026-12-27 · Phase 4 · Codex
 
 The owner approved Phase 3 and requested a restricted pseudonymized database and an aggregate-count release policy. Codex reviewed the five project documents and existing implementation, checked the Python standard library documentation, and implemented local key provisioning, domain-separated HMAC-SHA256, explicit clinical projections, transactional validation, suppression and synthetic tests. No dependency or external service was added. The secret and clinical data stayed local.
