@@ -1,5 +1,15 @@
 # MediShield AI usage log
 
+## Phase 8.5 · Codex
+
+The owner requested final integration and reproducibility checks under feature freeze. Codex added a standalone temporary synthetic CLI demonstration and documented expected and observed outcomes in the README. The command `.\.venv\Scripts\python.exe -B -m scripts.verify_synthetic` verified alternate input, staging, normalization, HMAC linkage and protected publication. The audit contained one UNKNOWN_PATIENT, one INVALID_DATE and one INCOMPATIBLE_UNIT rejection. The synthetic mandatory query released 10 and the stricter query returned a suppressed null.
+
+Both official snapshots were opened read-only. The research engine returned 66 on each. An independent earliest-start calculation with a calendar birthday cutoff compared qualifying sets internally and confirmed identical membership. A temporary original-snapshot Uvicorn service and the shifted demo service each passed all seven live HTTP routes, including featured and custom results and a separate suppressed request. The first background API launch received a Windows file-access denial. Codex restarted the API in the verified read-only context without changing permissions. Streamlit health and the Swagger HTML route responded locally.
+
+Streamlit AppTest used the live shifted API across all six pages. Codex checked release labels, preset edits, stale result clearing, withholding, simulator warnings and nested bounds. A separate run injected a featured-request failure while keeping the independent calls live. Sampled rendered markup had no patient token patterns or restricted field labels. Browser appearance and comprehensive disclosure review remain outside this automated smoke test.
+
+The complete pytest run passed 134 tests in 51.27 seconds with the existing Starlette TestClient warning. Pip check found no dependency conflicts. Installed versions matched the pinned requirements. The Git history scan covered 10 reachable commits and 84 blobs. No recognized dataset headers, database signatures, local secret match, standalone 64-hex values or binary artifacts were flagged. Pattern scans cannot prove the absence of arbitrary secrets. No dependency installation or official rebuild was performed.
+
 ## Phase 8.4 · Codex
 
 The owner requested an educational feature based on the requirement to discuss combined-query disclosure. Codex added two fictional exercises to Privacy Center, reused the existing release rule, bounded the nested group and described proposed safeguards separately. It updated the README and privacy guide. The simulator illustrates subtraction risk without estimating real disclosure risk.

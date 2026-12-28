@@ -5,6 +5,25 @@ Built for Dumroo Hackathon 2026 · Problem 3 · Mini Clinical Data Platform
 
 MediShield prepares pseudonymized clinical data for internal aggregate research. The CLI runs ingestion, normalization and privacy protection in one DuckDB session. See the [source profile](docs/DATA_ANALYSIS.md), [normalization rules](docs/NORMALIZATION.md) and [privacy architecture](docs/PRIVACY.md).
 
+## Synthetic rejection demonstration
+
+From the project root, run this self-contained check with the existing environment.
+
+```powershell
+.\.venv\Scripts\python.exe -B -m scripts.verify_synthetic
+```
+
+The script generates four temporary CSVs in an alternate folder and invokes the real CLI with `--input-dir`, `--database` and `--init-key`. Its temporary working directory and separate key isolate the run from official snapshots. It checks staging totals, protected row counts, HMAC linkage, the restricted audit and aggregate results. It removes the temporary workspace on exit. Only synthetic demonstration results and safe reason codes are printed.
+
+| Synthetic case | Expected behavior | Observed in Phase 8.5 |
+|---|---|---|
+| HbA1c supplied in kilograms | Reject the incompatible unit during normalization | One observation rejected with `INCOMPATIBLE_UNIT` |
+| February 30 medication start | Reject the impossible day | One medication rejected with `INVALID_DATE` |
+| Condition without a matching patient | Reject the unresolved reference | One condition rejected with `UNKNOWN_PATIENT` |
+| Raise the fictional lab threshold above 7% | Withhold the small group | `{"suppressed":true,"count":null}` |
+
+The mandatory query on the same synthetic snapshot released 10 distinct patients. A failed verification exits with an error. No running service is needed.
+
 ## Local setup
 
 From the project root on Windows 11, use Python 3.14 and the existing virtual environment. If starting from a fresh checkout, create the environment once with `py -3.14 -m venv .venv`.
