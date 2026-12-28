@@ -26,6 +26,16 @@ For first use, run from a private working directory with a new database path. On
 
 Use `--input-dir` for another folder and `--database` for a dedicated local database (default `outputs/medishield.duckdb`). Keep input files stable throughout the run.
 
+### Optional shifted snapshot
+
+Reuse the same key and source files. Choose a new output filename on a private local filesystem supporting hard links.
+
+```powershell
+.\.venv\Scripts\python.exe -B -m medishield --input-dir .\data\coherent-clinical-data-csv --database .\outputs\shifted.duckdb --shift-dates
+```
+
+With this flag the default destination is `outputs/shifted.duckdb`. Existing destinations are refused. Without the flag, publication keeps original calendar dates. Shifting preserves intervals and completed age at every medication start. Absolute dates and cross-patient comparisons can change. See [selection, fallback and linkage risks](docs/PRIVACY.md#optional-date-shifting).
+
 The command validates all headers before staging. Supply UTF-8, comma-delimited files with a header, consistent line endings and double quotes for fields containing commas or newlines. A UTF-8 BOM is accepted. Header order and case can vary.
 
 | Filename | Minimum required columns |

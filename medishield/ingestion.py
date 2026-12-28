@@ -9,7 +9,7 @@ from time import perf_counter
 import duckdb
 
 from .config import PipelineConfig
-from .database import processing_database, publish
+from .database import processing_database, publish, publish_shifted
 from .normalization import normalize
 from .keys import load_key
 from .privacy import protect
@@ -170,8 +170,11 @@ def stage_file(
 def ingest(
     config: PipelineConfig, *, normalize_clinical: bool = False,
     protect_clinical: bool = False, initialize_key: bool = False,
+    shift_dates: bool = False,
 ) -> list[FileStats]:
     """Publish a complete ingestion report or leave the previous report intact."""
+    if shift_dates and (not protect_clinical or config.database.exists()):
+        raise IngestionError("Date shifting requires a new protected database path.")
     if config.database.suffix.lower() not in {".duckdb", ".db"}:
         raise IngestionError("Choose a .duckdb or .db output file.")
     message = "Unable to validate input files."
@@ -205,10 +208,13 @@ def ingest(
                 message = "Key unavailable or invalid. Configure the key before publication."
                 key = load_key(initialize=initialize_key and not config.database.exists())
                 message = "Clinical privacy validation failed."
-                protect(connection, key)
+                protect(connection, key, shift_dates=shift_dates)
             message = "Unable to save the ingestion report."
-            publish(connection, config.database, normalized=normalize_clinical or protect_clinical,
-                    protected=protect_clinical)
+            if shift_dates:
+                publish_shifted(connection, config.database)
+            else:
+                publish(connection, config.database, normalized=normalize_clinical or protect_clinical,
+                        protected=protect_clinical)
             return results
     except IngestionError:
         raise

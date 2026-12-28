@@ -4,6 +4,9 @@ import hmac
 
 from duckdb import DuckDBPyConnection
 
+from .date_shift import prepare_shifts
+from .normalization import DATE_FIELDS
+
 FIELDS = {
     "patients": ("birthdate",),
     "conditions": ("code", "start"),
@@ -44,7 +47,7 @@ def release_patient_count(count: int) -> dict[str, int | bool | None]:
     return {"suppressed": count < 10, "count": count if count >= 10 else None}
 
 
-def protect(db: DuckDBPyConnection, key: bytes) -> None:
+def protect(db: DuckDBPyConnection, key: bytes, *, shift_dates: bool = False) -> None:
     if len(key) != 32:
         raise ValueError("Invalid key configuration.")
 
@@ -63,13 +66,21 @@ def protect(db: DuckDBPyConnection, key: bytes) -> None:
         FROM linkage
     """).fetchone()[0]:
         raise ValueError("Invalid patient linkage.")
+    if shift_dates:
+        prepare_shifts(db, key)
+    shift_join = "JOIN shifts s ON s.id = l.id" if shift_dates else ""
     for table, fields in FIELDS.items():
         identifier = "id" if table == "patients" else "patient"
-        projection = ", ".join(f'n."{field}"' for field in fields)
+        projection = ", ".join(
+            f'n."{field}" + s.days AS "{field}"'
+            if shift_dates and field in DATE_FIELDS[table] else f'n."{field}"'
+            for field in fields
+        )
         db.execute(f"""
             CREATE TEMP VIEW approved_{table} AS
             SELECT l.patient_token, {projection}
             FROM normalized_{table} n JOIN linkage l ON n.{identifier} = l.id
+            {shift_join}
         """)
         if table != "patients":
             pattern = "[0-9]{1,18}"

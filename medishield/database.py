@@ -3,6 +3,7 @@
 from collections.abc import Iterator
 from contextlib import contextmanager
 from pathlib import Path
+from tempfile import TemporaryDirectory
 
 import duckdb
 
@@ -36,6 +37,16 @@ def processing_database() -> Iterator[duckdb.DuckDBPyConnection]:
             )
         """)
         yield connection
+
+
+def publish_shifted(connection: duckdb.DuckDBPyConnection, path: Path) -> None:
+    """Install a closed, validated snapshot atomically without replacing any file."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with TemporaryDirectory(dir=path.parent) as folder:
+        snapshot = Path(folder) / "snapshot.duckdb"
+        publish(connection, snapshot, normalized=True, protected=True)
+        connection.execute("DETACH report")
+        path.hardlink_to(snapshot)
 
 
 def publish(

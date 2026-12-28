@@ -1,5 +1,15 @@
 # MediShield AI usage log
 
+## Phase 8.3 · Codex
+
+At the owner's request, Codex added optional domain-separated HMAC date selection, checked calendar ages at every retained prescription start, applied shifts in the temporary clinical projections and added atomic create-only publication for shifted snapshots. Six synthetic cases cover determinism, key changes, calendar boundaries, overflow, fallback, missing-date audit, timeline consistency, disclosure-safe publication and mandatory query semantics.
+
+- `.\.venv\Scripts\python.exe -B -m medishield --input-dir .\data\coherent-clinical-data-csv --database .\outputs\shifted.duckdb --shift-dates` completed in 19.805 seconds using the existing secret. The vocabulary and snapshot checks passed.
+- Read-only `run_query` calls returned 66 distinct patients for both official snapshots. Separate SQL using an eighteenth-birthday cutoff and a full outer join found equal qualifying token sets. Equal row counts and multiset comparison after in-memory timeline alignment matched all four clinical tables. Every retained patient moved within bounds. The first comparison script needed PowerShell quoting and DuckDB integer date arithmetic corrections before all checks completed.
+- The full virtual-environment pytest suite with a temporary base and cache disabled passed 128 tests in 56.93 seconds with one existing Starlette TestClient deprecation warning.
+
+Fallback can preserve original dates on other inputs. Stable linkage and temporal patterns remain sensitive. The existing official snapshot was read only.
+
 ## Phase 8.2 · Codex
 
 The owner requested targeted fixes from the Phase 8.1 audit. Codex removed per-file totals from CLI output while retaining restricted reconciliation and rejection details. The shared API and dashboard model checks suppression flags and counts against the release policy. Publication checks ingredient labels and numeric observation units against existing rules. Numeric identifiers misplaced in clinical fields may still look like legitimate codes.
