@@ -7,6 +7,7 @@ import streamlit as st
 from dashboard.client import ApiError, ClinicalAPI, InvalidQuery
 from dashboard.components import panel_grid, result_card, title
 from dashboard.research import DIABETES, HBA1C, QUESTION
+from dashboard.simulator import privacy_simulator
 
 
 def volume_range(band: str | None) -> str:
@@ -79,8 +80,7 @@ def privacy(api: ClinicalAPI) -> None:
     st.subheader("Disclosure risks", anchor=False)
     for risk in policy.limitations:
         st.warning(risk)
-    st.write("Two overlapping counts can differ by a single person. Production deployments "
-             "would need access controls, query-history checks and complementary suppression.")
+    privacy_simulator()
 
 
 CASES = {

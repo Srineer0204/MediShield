@@ -108,7 +108,7 @@ Open [MediShield](http://127.0.0.1:8501). The API URL defaults to the value abov
 - **Overview** requests the featured question and three independent cohorts. The bars compare released groups that may overlap. Use Refresh to request a new snapshot of those results.
 - **Research Lab** starts with the featured filters. Choose a preset or custom filters, select a generic name or product code, review the summary and select Run Query. Each numeric comparison uses the observation's canonical unit. Timing and age use the first matching medication start. Editing criteria clears the last release. Reset clears the editor.
 - **Data Pipeline** displays coarse patient and retained-record ranges along with ingestion and normalization reconciliation checks. Withheld ranges stay withheld.
-- **Privacy Center** presents the service's current policy, linkage design and unresolved risks.
+- **Privacy Center** presents the current policy, linkage design and unresolved risks. Its **Privacy Risk Simulator** grew from the requirement to explain combined-query disclosure. Try 9 and 10, then compare fictional groups of 25 and 24. Both totals can pass while subtraction reveals a group of one. The local exercise uses no clinical queries and cannot certify privacy. See [simulation limits](docs/PRIVACY.md#privacy-risk-simulator).
 - **Validation** lets you send three deliberately invalid requests and inspect the API's sanitized rejection.
 - **Documentation** covers methods, quality rules, architecture, PowerShell setup and local API links.
 

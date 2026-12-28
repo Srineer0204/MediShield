@@ -1,5 +1,11 @@
 # MediShield AI usage log
 
+## Phase 8.4 · Codex
+
+The owner requested an educational feature based on the requirement to discuss combined-query disclosure. Codex added two fictional exercises to Privacy Center, reused the existing release rule, bounded the nested group and described proposed safeguards separately. It updated the README and privacy guide. The simulator illustrates subtraction risk without estimating real disclosure risk.
+
+Codex added six synthetic cases and extended the existing Privacy Center navigation test. Initial badge assertions failed because Streamlit AppTest represents badges as Markdown. Codex corrected those assertions. The full virtual-environment pytest run with temporary test storage and caching disabled passed **134 tests in 56.98 seconds** with one existing Starlette TestClient deprecation warning. Isolated simulator tests blocked clinical client calls, HTTPX sends and DuckDB connection and execution entry points. Verification used AppTest. Visual browser review remains manual.
+
 ## Phase 8.3 · Codex
 
 At the owner's request, Codex added optional domain-separated HMAC date selection, checked calendar ages at every retained prescription start, applied shifts in the temporary clinical projections and added atomic create-only publication for shifted snapshots. Six synthetic cases cover determinism, key changes, calendar boundaries, overflow, fallback, missing-date audit, timeline consistency, disclosure-safe publication and mandatory query semantics.

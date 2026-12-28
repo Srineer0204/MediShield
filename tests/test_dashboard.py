@@ -156,6 +156,9 @@ def test_operational_pages_and_invalid_request(workspace: tuple) -> None:
     assert app.info
     click(app, "Privacy Center")
     assert app.warning
+    assert any(item.value == "Linkage risk" for item in app.warning)
+    assert any("Aggregate only" in item.value for item in app.markdown)
+    assert any(item.value == "Privacy Risk Simulator" for item in app.subheader)
     click(app, "Validation")
     assert not app.success
     app.radio[0].set_value(app.radio[0].options[1]).run()
