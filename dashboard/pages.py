@@ -148,6 +148,10 @@ def documentation(api: ClinicalAPI) -> None:
         st.code(r"""$env:MEDISHIELD_DATABASE = ".\outputs\phase4.duckdb"
 .\.venv\Scripts\python.exe -m uvicorn medishield.api:create_app --factory --host 127.0.0.1 --port 8000 --no-access-log --no-proxy-headers""", language="powershell", wrap_lines=True)
         st.code(r""".\.venv\Scripts\python.exe -m streamlit run dashboard/app.py --server.address 127.0.0.1 --server.port 8501""", language="powershell", wrap_lines=True)
+        st.write(r"To use an optional date-shifted snapshot, set MEDISHIELD_DATABASE to "
+                 r".\outputs\shifted.duckdb before starting the API. Shifting preserves "
+                 "intervals and age at medication starts. Calendar dates can change, some "
+                 "timelines may stay unchanged, and linkage risk remains.")
         st.write("Choose a study in Research Lab, review its summary and run the query. "
                  "Check Data Pipeline for reconciliation and Privacy Center for release rules.")
         st.markdown("[Swagger UI](http://127.0.0.1:8000/docs) · "

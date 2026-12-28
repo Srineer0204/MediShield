@@ -1,5 +1,17 @@
 # MediShield AI usage log
 
+## Phase 8.7 · Final documentation
+
+The owner used ChatGPT for planning and review and Codex for implementation, verification and documentation. The owner supplied the dataset attribution verified against page 2 of the official Problem Statement 3 PDF. Codex used this correction in the README and design, explained the simulator’s origin and proposed disclosure controls, and clarified the optional shifted snapshot in the dashboard. Earlier entries retain the development history, including the rejected DuckDB global setting and the corrected Streamlit badge test.
+
+**Manual verification reported by the owner.** The owner verified desktop screenshots of all six pages and Swagger. The manual synthetic demonstration confirmed UNKNOWN_PATIENT, INVALID_DATE and INCOMPATIBLE_UNIT. The qualifying synthetic query released 10. The stricter query returned `{suppressed:true,count:null}`. This records user verification of behavior and presentation. No independent human source review is claimed.
+
+**Automated verification.** The previous full run passed 134 tests. After the text edit, Codex ran the dashboard and simulator tests with the existing virtual environment, temporary test storage and pytest caching disabled. All 26 passed in 11.81 seconds. Codex cross-checked setup and launch instructions against local entry points. No official dataset was rebuilt for this documentation update.
+
+## Phase 8.6 · Codex
+
+The owner requested a single-page Markdown design for the Dumroo Hackathon submission and confirmed that manual desktop browser verification and the synthetic verification script had passed. Codex used the project documentation, implementation and previous log entries to draft `docs/DESIGN.md`. It checked the cohort rules, dataset description and recorded corrections, including DuckDB progress configuration and Streamlit badge assertions. The design cites prior verification results. This documentation pass did not rerun clinical processing or tests. A4 pagination remains unverified pending PDF conversion.
+
 ## Phase 8.5 · Codex
 
 The owner requested final integration and reproducibility checks under feature freeze. Codex added a standalone temporary synthetic CLI demonstration and documented expected and observed outcomes in the README. The command `.\.venv\Scripts\python.exe -B -m scripts.verify_synthetic` verified alternate input, staging, normalization, HMAC linkage and protected publication. The audit contained one UNKNOWN_PATIENT, one INVALID_DATE and one INCOMPATIBLE_UNIT rejection. The synthetic mandatory query released 10 and the stricter query returned a suppressed null.
