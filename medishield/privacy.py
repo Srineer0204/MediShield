@@ -81,6 +81,23 @@ def protect(db: DuckDBPyConnection, key: bytes) -> None:
             """, [pattern]).fetchone()[0]:
                 raise ValueError("Unsupported clinical code format.")
 
+    # Reuse the reviewed rules loaded during normalization. Unknown product
+    # codes may still have a name derived from a verified metformin description.
+    if db.execute("""
+        SELECT EXISTS (
+            FROM approved_medications m LEFT JOIN ingredients i USING (code)
+            WHERE (i.label IS NOT NULL AND m.generic_name IS NOT NULL
+                   AND m.generic_name <> i.label)
+               OR (i.label IS NULL AND m.generic_name IS NOT NULL
+                   AND m.generic_name <> 'metformin')
+        ) OR EXISTS (
+            FROM approved_observations o LEFT JOIN unit_rules u USING (code)
+            WHERE (o.numeric_value IS NOT NULL OR u.label IS NOT NULL)
+              AND (u.label IS NULL OR o.units IS DISTINCT FROM u.label)
+        )
+    """).fetchone()[0]:
+        raise ValueError("Clinical vocabulary mismatch.")
+
 
 def validate_snapshot(db: DuckDBPyConnection, tables: list[str]) -> None:
     actual = db.execute("""

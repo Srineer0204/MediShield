@@ -18,20 +18,13 @@ def main() -> int:
     args = parser.parse_args()
     started = perf_counter()
     try:
-        results = ingest(
+        ingest(
             PipelineConfig(args.input_dir, args.database), protect_clinical=True,
             initialize_key=args.init_key,
         )
     except IngestionError as error:
         print(f"Ingestion failed. {error}", file=sys.stderr)
         return 1
-    for result in results:
-        print(
-            f"{result.source_file}  source={result.source_count}  "
-            f"staged={result.staged_count}  csv_rejected={result.rejected_count}  "
-            f"retained={result.retained_count}  "
-            f"normalization_rejected={result.normalization_rejections}"
-        )
     print(f"Pipeline complete in {perf_counter() - started:.3f} seconds.")
     return 0
 

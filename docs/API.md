@@ -30,7 +30,7 @@ $body = @{observation="4548-4"; unit="%"; operator=">"; threshold=5.7} | Convert
 Invoke-RestMethod "$base/research/query" -Method Post -ContentType "application/json" -Body $body
 ```
 
-Success returns HTTP 200. The official featured response was `{"suppressed":false,"count":66}`. Counts from zero to nine always return `{"suppressed":true,"count":null}`. Render suppressed results consistently across future widgets. Never substitute zero or derive an estimate from other responses.
+Success returns HTTP 200. The official featured response was `{"suppressed":false,"count":66}`. Counts from zero to nine always return `{"suppressed":true,"count":null}`. The API and dashboard share a strict response model. It rejects inconsistent flags, extra fields and released counts below the policy minimum. Never substitute zero or derive an estimate from other responses.
 
 Errors contain only an `error` string. Invalid JSON, unsupported fields, injection strings and incompatible filters return 422. Unknown routes return 404 and unsupported methods return 405. An unavailable or incompatible snapshot returns 503. Unexpected failures return 500. Operators should check configuration and file access locally. No database path, exception or input value is included in the application error body.
 
@@ -40,4 +40,4 @@ Synchronous route functions use worker threads for blocking work. The engine che
 
 Overview and pipeline volumes are powers-of-ten ranges, with null for all volumes below the existing release floor. Retained volumes count records and may include many events for one person. Reconciliation flags check accounting identities. The API omits exact denominators, complementary stage totals, reasons, subgroup frequencies, durations and audit details. These summaries are designed for monitoring dataset scale and pipeline integrity.
 
-This local development server lacks production authentication, authorization, rate limiting, query history checks and stronger disclosure controls. Suppression alone leaves subtraction attacks possible across repeated, overlapping queries. Restrict access to the host and snapshot. A future Streamlit process should call these routes server-side and consume only the released payload. See [privacy policy and risks](PRIVACY.md).
+This local development server lacks production authentication, authorization, rate limiting, query history checks and stronger disclosure controls. Suppression alone leaves subtraction attacks possible across repeated, overlapping queries. Restrict access to the host and snapshot. Streamlit calls these routes server-side and renders only validated aggregate responses. See [privacy policy and risks](PRIVACY.md).

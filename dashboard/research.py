@@ -18,7 +18,7 @@ PRESETS = {
     "Type 2 diabetes": DIABETES,
     "Metformin": METFORMIN,
     "HbA1c above 5.7%": HBA1C,
-    "Custom filters": {},
+    "Custom query": {},
 }
 
 
@@ -26,17 +26,17 @@ def overview(api: ClinicalAPI) -> None:
     title("Overview", "Explore distinct patient groups in the protected clinical dataset.")
     results = {}
     with st.spinner("Checking the featured study and three independent queries…"):
-        try:
-            results["Featured study"] = api.get("research/featured")
-            for name in list(PRESETS)[1:4]:
-                results[name] = api.query(PRESETS[name])
-        except ApiError as error:
-            st.error(str(error))
+        for name in list(PRESETS)[:4]:
+            try:
+                results[name] = (api.get("research/featured") if name == "Featured study"
+                                 else api.query(PRESETS[name]))
+            except ApiError as error:
+                st.error(f"{name} · {error}")
     featured = results.get("Featured study")
     with st.container(horizontal=True, gap="xsmall"):
         st.badge("Synthetic Clinical Dataset", color="blue", icon=":material/database:")
         if featured is not None:
-            st.badge("Featured result withheld" if featured.suppressed else "Privacy check passed",
+            st.badge("Featured result withheld" if featured.suppressed else "Featured count released",
                      color="orange" if featured.suppressed else "green",
                      icon=":material/verified_user:")
     result_card(QUESTION, featured, hero=True)
@@ -83,20 +83,26 @@ def summarize(q: dict) -> str:
     return " AND ".join(parts) or "Choose at least one clinical filter."
 
 
-def reset(preset: str = "Custom filters") -> None:
+def reset(preset: str = "Custom query") -> None:
     for key in list(st.session_state):
         if key.startswith("filter_") or key == "last_release":
             del st.session_state[key]
     st.session_state.preset = preset
+    st.session_state.filter_seed = preset
 
 
 def change_preset() -> None:
     reset(st.session_state.preset)
 
 
+def mark_custom() -> None:
+    st.session_state.preset = "Custom query"
+
+
 def editor(options) -> dict:
-    seed = PRESETS[st.selectbox("Study preset", list(PRESETS), key="preset",
-                                on_change=change_preset)]
+    preset = st.selectbox("Study preset", list(PRESETS), key="preset", on_change=change_preset)
+    # Keep widget defaults stable when an edit changes the displayed label.
+    seed = PRESETS[st.session_state.get("filter_seed", preset)]
     filters = {}
     with st.container(border=True, gap="xsmall"):
         st.markdown("**Clinical criteria**")
@@ -105,7 +111,7 @@ def editor(options) -> dict:
             diagnosis = st.selectbox(
                 "Diagnosis · SNOMED", [None, *options.diagnosis_codes],
                 index=[None, *options.diagnosis_codes].index(seed.get("diagnosis")),
-                key="filter_diagnosis",
+                key="filter_diagnosis", on_change=mark_custom,
                 format_func=lambda x: "Any diagnosis" if x is None else
                 (f"Type 2 diabetes · {x}" if x == DIABETES["diagnosis"] else x),
                 help="A matching diagnosis can occur on any date.",
@@ -114,12 +120,12 @@ def editor(options) -> dict:
                 filters["diagnosis"] = diagnosis
         with right:
             mode = st.radio("Medication filter", ["Generic name", "Product code"],
-                            horizontal=True, key="filter_mode")
+                            horizontal=True, key="filter_mode", on_change=mark_custom)
             generic = mode == "Generic name"
             choices = options.generic_names if generic else options.medication_codes
             selected = seed.get("generic_name") if generic else None
             medication = st.selectbox(
-                mode, [None, *choices], key="filter_drug_" + str(generic),
+                mode, [None, *choices], key="filter_drug_" + str(generic), on_change=mark_custom,
                 index=choices.index(selected) + 1 if selected in choices else 0,
                 format_func=lambda x: x or "No medication filter",
             )
@@ -129,7 +135,7 @@ def editor(options) -> dict:
             with left:
                 age = st.number_input("Minimum age at first start (years)", min_value=0,
                                       max_value=9999, value=seed.get("minimum_age"),
-                                      placeholder="Any age", key="filter_age")
+                                      placeholder="Any age", key="filter_age", on_change=mark_custom)
                 if age is not None:
                     filters["minimum_age"] = age
 
@@ -138,7 +144,7 @@ def editor(options) -> dict:
         labs = list(options.observation_units)
         default = seed.get("observation")
         code = st.selectbox(
-            "Observation code", [None, *labs], key="filter_lab",
+            "Observation code", [None, *labs], key="filter_lab", on_change=mark_custom,
             index=labs.index(default) + 1 if default in labs else 0,
             format_func=lambda x: "No laboratory filter" if x is None else
             ("HbA1c · " + x if x == HBA1C["observation"] else x),
@@ -149,21 +155,21 @@ def editor(options) -> dict:
             left, right = st.columns(2)
             with left:
                 ops = [None, *options.operators]
-                op = st.selectbox("Comparison", ops, key="filter_op",
+                op = st.selectbox("Comparison", ops, key="filter_op", on_change=mark_custom,
                                   index=ops.index(seed.get("operator")),
                                   format_func=lambda x: x or "Any result")
             with right:
                 value = st.number_input(
                     f"Threshold ({unit})", value=seed.get("threshold") if code == default else None,
                     step=0.1, format="%.17g", disabled=not op, key="filter_value_" + code,
-                    placeholder="Enter a value",
+                    placeholder="Enter a value", on_change=mark_custom,
                 )
             if op:
                 filters.update(operator=op, threshold=value, unit=unit)
             if medication:
                 filters["after_first_start"] = st.checkbox(
                     "Only observations on a later calendar day than first treatment",
-                    value=seed.get("after_first_start", False), key="filter_after",
+                    value=seed.get("after_first_start", False), key="filter_after", on_change=mark_custom,
                     help="The first matching prescription sets the date. Same-day tests are excluded.",
                 )
     return filters

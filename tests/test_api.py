@@ -57,6 +57,17 @@ def test_docs_options_policy_and_no_cors(client: TestClient) -> None:
 
 
 @pytest.mark.parametrize("size", [0, 1, 9, 10, 11])
+def test_release_contract(size: int) -> None:
+    payload = api.release_patient_count(size)
+    assert api.ReleasedCount(**payload).model_dump() == payload
+    with pytest.raises(ValueError):
+        api.ReleasedCount(suppressed=True, count=size)
+    if size < 10:
+        with pytest.raises(ValueError):
+            api.ReleasedCount(suppressed=False, count=size)
+
+
+@pytest.mark.parametrize("size", [0, 1, 9, 10, 11])
 def test_same_release_across_endpoints(tmp_path: Path, size: int) -> None:
     path = tmp_path / "snapshot.duckdb"
     snapshot(path, size)

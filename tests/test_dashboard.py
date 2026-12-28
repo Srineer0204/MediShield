@@ -33,6 +33,10 @@ def test_operator_only_url(monkeypatch: pytest.MonkeyPatch) -> None:
     (503, {"error": "internal-payload"}), (500, {"error": "internal-payload"}),
     (422, {"error": "internal-payload"}), (200, {"suppressed": True, "count": 123}),
     (200, {"suppressed": False, "count": None}),
+    (200, {"suppressed": False, "count": -1}),
+    (200, {"suppressed": False, "count": 0}),
+    (200, {"suppressed": False, "count": 1}),
+    (200, {"suppressed": False, "count": 9}),
     (200, {"suppressed": False, "count": "internal-payload"}),
     (200, {"suppressed": True, "count": None, "internal-payload": "extra"}),
 ])
@@ -105,6 +109,23 @@ def test_dynamic_overview_and_suppressed_chart(workspace: tuple) -> None:
     assert len(queries) == 3
 
 
+def test_independent_overview_requests(workspace: tuple, monkeypatch: pytest.MonkeyPatch) -> None:
+    app, queries = workspace
+    queries.clear()
+    original = ClinicalAPI.get
+
+    def fail_featured(self, route):
+        if route == "research/featured":
+            raise ApiError("Unavailable")
+        return original(self, route)
+
+    monkeypatch.setattr(ClinicalAPI, "get", fail_featured)
+    app.run()
+    assert app.error and not app.exception
+    assert len(queries) == 3
+    assert markup(app).count(SUPPRESSED) == 3
+
+
 def test_lab_explicit_runs_invalidation_and_reset(workspace: tuple) -> None:
     app, queries = workspace
     queries.clear()
@@ -114,9 +135,12 @@ def test_lab_explicit_runs_invalidation_and_reset(workspace: tuple) -> None:
     assert queries == [FEATURED]
     assert SUPPRESSED in markup(app)
     app.number_input[0].set_value(21).run()
+    assert app.selectbox[0].value == "Custom query"
+    assert app.number_input[0].value == 21
     assert SUPPRESSED not in markup(app)
     assert len(queries) == 1
     app.selectbox[0].select("Metformin").run()
+    assert app.selectbox[0].value == "Metformin"
     click(app, "Run Query")
     assert queries[-1] == {"generic_name": "metformin"}
     click(app, "Reset")

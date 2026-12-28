@@ -2,11 +2,13 @@
 
 import hmac
 import secrets
+import sys
 from pathlib import Path
 
 import duckdb
 import pytest
 
+from medishield.__main__ import main
 from medishield.config import PipelineConfig
 from medishield.ingestion import IngestionError, ingest
 from medishield.keys import KEY_FILE, KEY_VARIABLE, load_key
@@ -30,6 +32,50 @@ def config(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> PipelineConfig:
     for name, data in files.items():
         (tmp_path / f"{name}.csv").write_text(data, encoding="utf8")
     return PipelineConfig(tmp_path, tmp_path / "clinical.duckdb")
+
+
+@pytest.mark.parametrize("duplicate", [False, True])
+def test_cli_keeps_counts_restricted(config, monkeypatch, capsys, duplicate: bool) -> None:
+    if duplicate:
+        with (config.input_dir / "patients.csv").open("a", encoding="utf8") as stream:
+            stream.write("private-person,1980-02-29,private-name\n")
+    monkeypatch.setattr(sys, "argv", ["medishield", "--input-dir", str(config.input_dir),
+                                     "--database", str(config.database), "--init-key"])
+    assert main() == 0
+    output = capsys.readouterr()
+    assert not output.err
+    assert output.out.split(" in ")[0] == "Pipeline complete"
+    assert "=" not in output.out
+    with duckdb.connect(str(config.database), read_only=True) as db:
+        assert db.execute("""
+            SELECT source_count, retained_count, n.rejected_count
+            FROM ingestion_stats JOIN normalization_stats n USING (source_file)
+            WHERE source_file='patients.csv'
+        """).fetchone() == (1 + duplicate, 1, int(duplicate))
+        assert db.execute("""
+            SELECT count(*) FROM rejection_audit WHERE reason_code='EXACT_DUPLICATE'
+        """).fetchone()[0] == int(duplicate)
+
+
+@pytest.mark.parametrize("statement", [
+    "UPDATE normalized_medications SET code='314076', generic_name='metformin'",
+    "UPDATE normalized_medications SET generic_name='123456789'",
+    "UPDATE normalized_observations SET units='g/L' WHERE code='4548-4'",
+    "UPDATE normalized_observations SET code='123456789' WHERE numeric_value IS NOT NULL",
+])
+def test_publication_checks_reviewed_fields(config, monkeypatch, statement: str) -> None:
+    from medishield import ingestion
+
+    normalize = ingestion.normalize
+
+    def corrupt(db: duckdb.DuckDBPyConnection) -> None:
+        normalize(db)
+        db.execute(statement)
+
+    monkeypatch.setattr(ingestion, "normalize", corrupt)
+    with pytest.raises(IngestionError, match="Clinical privacy validation failed"):
+        ingest(config, protect_clinical=True, initialize_key=True)
+    assert not config.database.exists()
 
 
 @pytest.mark.parametrize("count", [0, 1, 9, 10, 11])

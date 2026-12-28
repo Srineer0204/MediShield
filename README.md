@@ -44,7 +44,7 @@ Additional columns stay in memory. Header names must be unique ignoring case, be
 3. Each file must satisfy `source_count = staged_count + rejected_count`. The command reports `staged` or `staged_with_rejections` and returns 0 on successful publication. Unsafe parsing, such as an unclosed quote or skipped blank record, a schema error, failed reconciliation or a storage failure returns 1 with a sanitized error. Failed runs publish no new statistics or audit rows. The previous completed snapshot remains available.
 4. DuckDB normalizes the staged records, then links each approved clinical projection through a temporary HMAC mapping. A single transaction publishes the four minimized clinical tables and three restricted operational tables after validation.
 
-This design requires enough memory for the combined staging tables and parser workspace. The independent structural scan adds a second read of each input. Parser disagreements fail the run, including some inputs with inconsistent line endings. Keep the report database local. Its operational counts are for ingestion verification. Researcher access and the minimum cohort size rule belong to the future query layer.
+This design requires enough memory for the combined staging tables and parser workspace. The independent structural scan adds a second read of each input. Parser disagreements fail the run, including some inputs with inconsistent line endings. Keep the report database local. Its operational counts are for ingestion verification. The pipeline CLI reports completion time only. Exact reconciliation counts and rejection reasons stay in restricted operator tables. The research engine applies the minimum cohort size before the API returns a result to Streamlit.
 
 ### Verification
 

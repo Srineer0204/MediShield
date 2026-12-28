@@ -6,7 +6,7 @@ from pathlib import Path
 from fastapi import APIRouter, FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, model_validator
 from starlette.exceptions import HTTPException
 
 from .privacy import FIELDS, release_patient_count
@@ -37,8 +37,18 @@ class Filters(BaseModel):
 
 
 class ReleasedCount(BaseModel):
+    model_config = ConfigDict(strict=True, extra="forbid", hide_input_in_errors=True)
+
     suppressed: bool
     count: int | None
+
+    @model_validator(mode="after")
+    def validate_release(self) -> "ReleasedCount":
+        if self.suppressed != (self.count is None):
+            raise ValueError("Inconsistent release.")
+        if self.count is not None and release_patient_count(self.count)["suppressed"]:
+            raise ValueError("Invalid release.")
+        return self
 
 
 class Health(BaseModel):

@@ -1,5 +1,14 @@
 # MediShield AI usage log
 
+## Phase 8.2 · Codex
+
+The owner requested targeted fixes from the Phase 8.1 audit. Codex removed per-file totals from CLI output while retaining restricted reconciliation and rejection details. The shared API and dashboard model checks suppression flags and counts against the release policy. Publication checks ingredient labels and numeric observation units against existing rules. Numeric identifiers misplaced in clinical fields may still look like legitimate codes.
+
+Codex isolated Overview requests, clarified the release badge and marked edited Research Lab presets as custom while retaining filter values. It corrected the README, API and privacy notes and added synthetic CLI, vocabulary, response and dashboard regressions.
+
+- `.\.venv\Scripts\python.exe -B -m pytest -p no:cacheprovider --basetemp <unique-temp-directory> -q --tb=short` passed 122 tests in 50.21 seconds, including suppression at 0, 1 and 9 and release at 10 and 11. One existing Starlette TestClient deprecation warning remains.
+- `.\.venv\Scripts\python.exe -B -m medishield.research --database .\outputs\phase4.duckdb` returned 66 distinct patients read-only. The existing snapshot was not rebuilt. Publication checks ran on synthetic fixtures. Dashboard verification used AppTest with mocked HTTP responses.
+
 ## Phase 7 UI refinement · Codex
 
 After the owner's six-page screenshot review, Codex replaced the inline sidebar SVG with a locally styled shield and gold cross, adjusted shared heading spacing and reduced editor gaps. The threshold uses general numeric formatting with up to 17 significant digits for double precision. The submitted numeric value is unchanged. The pipeline formats existing bands with grouped digits and uses a two-column clinical quality grid. Validation pairs request and response panels. Documentation includes an architecture flow, and Overview identifies the synthetic source and shows the featured API release status.

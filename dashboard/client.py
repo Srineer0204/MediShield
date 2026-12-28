@@ -59,10 +59,7 @@ class ClinicalAPI:
                 raise ApiError("Protected data is unavailable. Ask the operator to check the snapshot.")
             if response.status_code != 200:
                 raise ApiError("The API could not complete the request. Please try again.")
-            data = _CONTRACTS[route].validate_json(response.content, strict=True, extra="forbid")
-            if isinstance(data, ReleasedCount) and data.suppressed != (data.count is None):
-                raise ApiError("The API returned an inconsistent release.")
-            return data
+            return _CONTRACTS[route].validate_json(response.content, strict=True, extra="forbid")
         except httpx.TimeoutException:
             raise ApiError("The API timed out. Please try again.") from None
         except (httpx.HTTPError, httpx.InvalidURL, ValueError, UnicodeError):
